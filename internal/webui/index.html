@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业名称补全 + ICP 备案查询工具</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --surface:#ffffff; --border:#e2e8f0; --border-2:#cbd5e1;
+    --text:#0f172a; --muted:#64748b; --muted-2:#94a3b8;
+    --primary:#2563eb; --primary-d:#1d4ed8; --violet:#7c3aed;
+    --ok:#16a34a; --ok-bg:#dcfce7; --err:#dc2626; --err-bg:#fee2e2;
+    --warn-bg:#fef3c7; --warn:#b45309; --indigo-bg:#eef2ff; --indigo:#4338ca;
+    --radius:12px; --shadow:0 1px 2px rgba(15,23,42,.04), 0 10px 28px -20px rgba(15,23,42,.28);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:linear-gradient(180deg,#f8fafc 0%,#eef2f7 100%);
+    color:var(--text); font:13.5px/1.5 "Inter","Microsoft YaHei UI","PingFang SC",system-ui,-apple-system,sans-serif;
+    overflow:hidden;
+  }
+  .app{height:100vh; display:flex; flex-direction:column;}
+
+  /* ---------------- top bar ---------------- */
+  .topbar{
+    flex:0 0 56px; display:flex; align-items:center; gap:11px; padding:0 18px;
+    background:rgba(255,255,255,.86); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border); z-index:5;
+  }
+  .logo{
+    width:34px; height:34px; border-radius:10px; flex:none;
+    background:linear-gradient(135deg,#2563eb,#7c3aed); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:11px; letter-spacing:.4px;
+    box-shadow:0 4px 12px -4px rgba(37,99,235,.55);
+  }
+  .brand h1{margin:0; font-size:15px; font-weight:700; letter-spacing:.2px; color:#0f172a;}
+  .brand .sub{margin-top:1px; font-size:11.5px; color:var(--muted);}
+  .top-meta{margin-left:auto; display:flex; align-items:center; gap:7px;}
+  .chip{
+    font-size:11px; padding:3px 9px; border-radius:999px; color:#475569;
+    background:#f1f5f9; border:1px solid #e2e8f0; white-space:nowrap;
+  }
+  .chip.accent{background:#eef2ff; color:#4338ca; border-color:#e0e7ff;}
+  .chip.green{background:#ecfdf5; color:#047857; border-color:#d1fae5;}
+
+  /* ---------------- main layout ---------------- */
+  .main{
+    flex:1; min-height:0; display:grid; grid-template-columns:396px minmax(0,1fr);
+    gap:12px; padding:12px 14px 12px;
+  }
+  .left{display:flex; flex-direction:column; gap:12px; min-height:0; overflow-y:auto; padding-right:2px;}
+  .right{display:flex; flex-direction:column; gap:12px; min-height:0;}
+
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow);
+  }
+  .card-head{display:flex; align-items:center; gap:8px; padding:11px 14px 8px;}
+  .card-head .step{
+    width:20px; height:20px; border-radius:6px; flex:none;
+    background:#eff6ff; color:var(--primary); font-size:11px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .card-head h2{margin:0; font-size:13px; font-weight:700; color:#1e293b;}
+  .card-head .note{margin-left:auto; font-size:11px; color:var(--muted);}
+  .card-body{padding:0 14px 12px;}
+
+  /* ---------------- input card ---------------- */
+  textarea#names{
+    width:100%; height:148px; resize:vertical; outline:none;
+    padding:9px 10px; border:1px solid var(--border); border-radius:9px;
+    background:#fbfdff; color:var(--text);
+    font:13px/1.7 Consolas,"Courier New","Microsoft YaHei",monospace;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  textarea#names:focus{border-color:#93c5fd; box-shadow:0 0 0 3px rgba(37,99,235,.12); background:#fff;}
+  .row{display:flex; align-items:center; gap:7px;}
+  .flex1{flex:1;}
+  .mt8{margin-top:8px;}
+  .count-pill{
+    margin-left:auto; font-size:12px; color:var(--muted);
+    background:#f8fafc; border:1px solid var(--border); border-radius:999px; padding:3px 10px;
+  }
+
+  /* ---------------- buttons ---------------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:6px 12px; border-radius:8px; border:1px solid var(--border);
+    background:#fff; color:#334155; font-size:13px; font-weight:500;
+    cursor:pointer; white-space:nowrap; transition:all .14s; user-select:none;
+  }
+  .btn:hover{background:#f8fafc; border-color:var(--border-2);}
+  .btn:active{transform:translateY(.5px);}
+  .btn:disabled{opacity:.45; cursor:not-allowed; transform:none;}
+  .btn.primary{
+    color:#fff; border:none; font-weight:600;
+    background:linear-gradient(135deg,#2563eb,#4f46e5);
+    box-shadow:0 5px 14px -6px rgba(37,99,235,.6);
+  }
+  .btn.primary:hover{filter:brightness(1.06);}
+  .btn.primary:disabled{box-shadow:none;}
+  .btn.danger-outline{color:var(--err); border-color:#fecaca; background:#fff;}
+  .btn.danger-outline:hover{background:#fef2f2;}
+  .btn.ghost{background:transparent; border-color:transparent; color:var(--muted);}
+  .btn.ghost:hover{background:#f1f5f9; color:#334155;}
+  .btn.small{padding:4px 9px; font-size:12px; border-radius:7px;}
+  .file-btn{position:relative; overflow:hidden;}
+  .file-btn input{position:absolute; inset:0; opacity:0; cursor:pointer;}
+
+  /* ---------------- settings card ---------------- */
+  .cookie-row{display:flex; gap:6px; padding:0 14px 10px; align-items:center;}
+  .cookie-row input{
+    flex:1; min-width:0; padding:6px 9px; font-size:13px;
+    border:1px solid var(--border); border-radius:8px; outline:none; background:#fbfdff;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .cookie-row input:focus{border-color:#93c5fd; box-shadow:0 0 0 3px rgba(37,99,235,.12); background:#fff;}
+  .icon-btn{
+    height:28px; flex:none; border-radius:7px; border:1px solid var(--border);
+    background:#fff; color:var(--muted); cursor:pointer; font-size:12px;
+    display:inline-flex; align-items:center; justify-content:center; padding:0 8px;
+  }
+  .icon-btn:hover{background:#f8fafc; color:#334155;}
+
+  .set-tabs{display:flex; gap:2px; padding:0 12px; border-bottom:1px solid var(--border);}
+  .set-tab{
+    padding:7px 11px; font-size:13px; color:var(--muted); cursor:pointer;
+    border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .14s;
+    font-weight:500; white-space:nowrap;
+  }
+  .set-tab:hover{color:#1e293b;}
+  .set-tab.active{color:var(--primary); border-bottom-color:var(--primary); font-weight:700;}
+
+  .set-panel{
+    display:none; padding:11px 14px 13px;
+    grid-template-columns:1fr 1fr; gap:9px 10px;
+  }
+  .set-panel.active{display:grid;}
+  .field{display:flex; flex-direction:column; gap:4px; min-width:0;}
+  .field.span2{grid-column:span 2;}
+  .field > label{font-size:12px; color:var(--muted); font-weight:600;}
+  .field input, .field select{
+    width:100%; padding:6px 9px; border:1px solid var(--border); border-radius:8px;
+    font-size:13px; background:#fff; color:var(--text); outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .field input:focus, .field select:focus{border-color:#93c5fd; box-shadow:0 0 0 3px rgba(37,99,235,.12);}
+  .field input:disabled, .field select:disabled{background:#f8fafc; color:var(--muted-2); border-color:#eef2f7;}
+
+  /* pill checkboxes (service types) */
+  .pill-checks{display:flex; flex-wrap:wrap; gap:6px;}
+  .pill-check input{display:none;}
+  .pill-check span{
+    display:inline-flex; align-items:center; padding:4px 12px; border-radius:999px;
+    border:1px solid var(--border); background:#fff; font-size:12px; color:#475569;
+    cursor:pointer; transition:all .14s; user-select:none;
+  }
+  .pill-check span:hover{border-color:#c7d2fe;}
+  .pill-check input:checked + span{
+    background:var(--indigo-bg); border-color:#a5b4fc; color:var(--indigo); font-weight:600;
+  }
+
+  /* segmented radio cards (OCR mode) */
+  .seg{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .seg label{cursor:pointer; min-width:0;}
+  .seg input{display:none;}
+  .seg .seg-item{
+    display:block; padding:8px 10px; border:1px solid var(--border); border-radius:9px;
+    background:#fff; transition:all .14s;
+  }
+  .seg .seg-item b{display:block; font-size:13px; font-weight:600; color:#334155;}
+  .seg .seg-item small{display:block; font-size:11.5px; color:var(--muted); margin-top:1px;}
+  .seg input:checked + .seg-item{
+    border-color:#93c5fd; background:#eff6ff; box-shadow:0 0 0 2px rgba(37,99,235,.1);
+  }
+  .seg input:checked + .seg-item b{color:var(--primary-d);}
+
+  /* switch */
+  .switch{position:relative; display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:#334155; user-select:none;}
+  .switch input{
+    appearance:none; -webkit-appearance:none; margin:0; flex:none;
+    width:34px; height:19px; border-radius:999px; background:#cbd5e1; position:relative;
+    cursor:pointer; transition:background .15s; outline:none;
+  }
+  .switch input::after{
+    content:""; position:absolute; top:2px; left:2px; width:15px; height:15px;
+    border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(15,23,42,.3);
+    transition:transform .15s;
+  }
+  .switch input:checked{background:var(--primary);}
+  .switch input:checked::after{transform:translateX(15px);}
+  .switch input:disabled{opacity:.5;}
+
+  /* ---------------- right toolbar ---------------- */
+  .toolbar-card{flex:none; padding:9px 12px;}
+  .toolbar{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
+  .toolbar .sep{width:1px; height:22px; background:var(--border); margin:0 3px;}
+  .toolbar .export-label{font-size:11.5px; color:var(--muted); margin-left:2px;}
+
+  /* ---------------- results ---------------- */
+  .results-card{flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;}
+  .results-tabs{
+    display:flex; align-items:center; gap:4px; flex:none;
+    padding:0 12px; border-bottom:1px solid var(--border); background:#fcfdff;
+  }
+  .rtab{
+    padding:10px 12px 9px; font-size:13px; color:var(--muted); cursor:pointer;
+    border-bottom:2px solid transparent; margin-bottom:-1px; font-weight:500;
+    display:inline-flex; align-items:center; gap:6px; transition:color .14s; white-space:nowrap;
+  }
+  .rtab:hover{color:#1e293b;}
+  .rtab.active{color:var(--primary); border-bottom-color:var(--primary); font-weight:700;}
+  .rtab .badge{
+    display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:18px;
+    padding:0 6px; border-radius:999px; font-size:11px; font-weight:600;
+    background:#f1f5f9; color:#64748b;
+  }
+  .rtab.active .badge{background:#e0e7ff; color:#4338ca;}
+  .results-meta{margin-left:auto; padding-right:2px; font-size:12px;}
+
+  .tab-pane{display:none; flex:1; min-height:0; flex-direction:column;}
+  .tab-pane.active{display:flex;}
+  .table-wrap{flex:1; min-height:0; overflow:auto; background:#fff;}
+  table{border-collapse:separate; border-spacing:0; width:100%; font-size:13px;}
+  .table-wrap table{table-layout:fixed; min-width:880px;}
+  thead th{
+    position:sticky; top:0; z-index:2; text-align:left; white-space:nowrap;
+    padding:8px 10px; background:#f8fafc; color:#475569; font-weight:600; font-size:12px;
+    border-bottom:1px solid var(--border); letter-spacing:.1px;
+  }
+  tbody td{
+    padding:7px 10px; border-bottom:1px solid #f1f5f9; white-space:nowrap;
+    max-width:360px; overflow:hidden; text-overflow:ellipsis; color:#1e293b;
+  }
+  tbody tr:nth-child(even) td{background:#fcfdff;}
+  tbody tr:hover td{background:#f5f9ff;}
+  tbody tr.clickable{cursor:pointer;}
+  tbody tr.clickable:hover td{background:#eff6ff;}
+  tbody tr.selected td{background:#eaf2ff !important;}
+  tbody tr.selected:hover td{background:#e0ecff !important;}
+  .sel-cell{text-align:center; padding-left:6px !important; padding-right:6px !important;}
+  .sel-cell input, #compAll{width:15px; height:15px; margin:0; cursor:pointer; accent-color:var(--primary); vertical-align:middle;}
+  #btnDelComp{padding:6px 10px;}
+  tbody tr.empty-row td{
+    background:#fff !important; text-align:center; padding:46px 12px; color:var(--muted-2);
+    white-space:normal; font-size:12.5px; border-bottom:none; line-height:1.8;
+  }
+  .empty-row .empty-ico{font-size:22px; display:block; margin-bottom:6px; opacity:.55;}
+  .pill{
+    display:inline-flex; align-items:center; padding:1px 8px; border-radius:999px;
+    font-size:12px; font-weight:500; background:#f1f5f9; color:#475569; max-width:100%;
+    overflow:hidden; text-overflow:ellipsis; vertical-align:bottom;
+  }
+  .pill.ok{background:var(--ok-bg); color:#166534;}
+  .pill.err{background:var(--err-bg); color:#991b1b;}
+  .pill.warn{background:var(--warn-bg); color:var(--warn);}
+  .cell-strong{font-weight:600; color:#0f172a;}
+  .cell-mono{font-family:Consolas,"Courier New",monospace; font-size:12px;}
+  .cell-muted{color:var(--muted);}
+  .hint{
+    flex:none; padding:6px 14px 7px; font-size:12px; color:var(--muted);
+    border-top:1px solid #f1f5f9; background:#fcfdff;
+  }
+
+  .tips-card{margin-top:auto;}
+  .tips{padding:0 14px 12px; display:flex; flex-direction:column; gap:6px;}
+  .tips > div{position:relative; padding-left:22px; font-size:12.5px; color:var(--muted); line-height:1.55;}
+  .tips > div b{
+    position:absolute; left:0; top:1px; width:16px; height:16px; border-radius:5px;
+    background:#eff6ff; color:var(--primary); font-size:10.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .tips > div span{color:#334155;}
+
+  /* ---------------- bottom progress + logs ---------------- */
+  .bottom-card{flex:none; padding:10px 12px 10px;}
+  .progress-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .progress{flex:1; height:8px; border-radius:999px; background:#e2e8f0; overflow:hidden;}
+  .progress > div{
+    height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,#2563eb,#7c3aed); transition:width .25s ease;
+  }
+  .status{
+    flex:none; max-width:58%; font-size:12.5px; color:#475569;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .logs{
+    height:104px; overflow:auto; padding:7px 10px; border-radius:8px;
+    background:#0b1220; color:#cbd5e1; border:1px solid #1e293b;
+    font:12px/1.6 Consolas,"Courier New","Microsoft YaHei",monospace;
+    white-space:pre-wrap; word-break:break-all;
+  }
+  .logs:empty::before{content:"日志输出将显示在这里…"; color:#475569;}
+
+  /* ---------------- modal ---------------- */
+  .modal-mask{
+    position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    background:rgba(15,23,42,.42); backdrop-filter:blur(2px);
+  }
+  .modal-mask.show{display:flex;}
+  .modal{
+    width:780px; max-width:92vw; max-height:82vh; background:#fff; border-radius:14px;
+    box-shadow:0 24px 70px -20px rgba(15,23,42,.55); display:flex; flex-direction:column;
+    overflow:hidden; border:1px solid rgba(226,232,240,.8);
+  }
+  .modal-head{
+    display:flex; align-items:center; gap:8px; padding:13px 16px;
+    border-bottom:1px solid var(--border);
+  }
+  .modal-head h3{margin:0; font-size:14px; font-weight:700; color:#0f172a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .modal-body{padding:12px 16px; overflow:hidden; display:flex; flex-direction:column; min-height:0;}
+  .modal .list{overflow:auto; border:1px solid var(--border); border-radius:10px; max-height:52vh;}
+  .modal .list table{font-size:13px;}
+  .modal .list td{white-space:normal; padding:8px 10px;}
+  .modal .list tr.sel td{background:#eff6ff !important; font-weight:600; color:#1e3a8a;}
+  .modal-foot{display:flex; align-items:center; gap:8px; padding:11px 16px; border-top:1px solid var(--border); background:#fcfdff;}
+
+  /* ---------------- toast ---------------- */
+  .toast{
+    position:fixed; right:18px; bottom:18px; z-index:80; display:flex; flex-direction:column; gap:8px;
+    pointer-events:none;
+  }
+  .toast-item{
+    padding:9px 14px; border-radius:9px; background:#0f172a; color:#fff; font-size:12.5px;
+    box-shadow:0 12px 30px -10px rgba(15,23,42,.5); animation:toastIn .2s ease;
+  }
+  .toast-item.ok{background:#065f46;}
+  .toast-item.err{background:#991b1b;}
+  @keyframes toastIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  /* scrollbars */
+  ::-webkit-scrollbar{width:9px; height:9px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1; border-radius:999px; border:2px solid transparent; background-clip:content-box;}
+  ::-webkit-scrollbar-thumb:hover{background:#94a3b8; background-clip:content-box;}
+
+  @media (max-width: 1080px){
+    .main{grid-template-columns:340px minmax(0,1fr);}
+    .top-meta .chip.opt{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===================== Top bar ===================== -->
+  <header class="topbar">
+    <div class="logo">ICP</div>
+    <div class="brand">
+      <h1>企业名称补全 + ICP 备案查询工具</h1>
+      <div class="sub">Go 版 · 企业名称补全 · ICP 备案查询 · pageSize=40 · 5 req/s 令牌限速 · 自动重试 · 内置滑块 OCR · 查询/OCR 代理</div>
+    </div>
+    <div class="top-meta">
+      <span class="chip accent">Go 原生</span>
+      <span class="chip opt">本地 127.0.0.1</span>
+      <span class="chip" id="runChip">● 就绪</span>
+    </div>
+  </header>
+
+  <!-- ===================== Main ===================== -->
+  <div class="main">
+    <!-- ---------- Left column ---------- -->
+    <div class="left">
+      <!-- Input card -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">1</span>
+          <h2>企业名称</h2>
+          <span class="note">简称 / 全称，一行一个</span>
+        </div>
+        <div class="card-body">
+          <textarea id="names" spellcheck="false" placeholder="例如：&#10;腾讯&#10;阿里巴巴&#10;万达信息股份有限公司"></textarea>
+          <div class="row mt8">
+            <label class="btn small file-btn">导入文件<input type="file" id="namesFile" accept=".txt,.csv"></label>
+            <button class="btn small ghost" onclick="clearNames()">清空输入</button>
+            <span class="count-pill" id="nameCount">共 0 个名称</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings card -->
+      <section class="card">
+        <div class="card-head">
+          <span class="step">2</span>
+          <h2>参数设置</h2>
+          <span class="note">运行前自动保存</span>
+        </div>
+        <div class="cookie-row">
+          <input type="password" id="cookie" placeholder="RiskBird Cookie（必填，用于名称补全）">
+          <button class="icon-btn" title="显示/隐藏 Cookie" onclick="toggleCookie()">👁</button>
+          <label class="icon-btn file-btn" title="从配置文件读取 Cookie">读取<input type="file" id="cookieFile" accept=".json,.yaml,.yml,.txt"></label>
+        </div>
+
+        <div class="set-tabs">
+          <div class="set-tab active" data-set="basic" onclick="switchSetTab('basic')">基础</div>
+          <div class="set-tab" data-set="limit" onclick="switchSetTab('limit')">限速 / 重试</div>
+          <div class="set-tab" data-set="ocr" onclick="switchSetTab('ocr')">OCR</div>
+          <div class="set-tab" data-set="proxy" onclick="switchSetTab('proxy')">代理</div>
+        </div>
+
+        <!-- basic -->
+        <div class="set-panel active" id="set-basic">
+          <div class="field">
+            <label>补全间隔（秒）</label>
+            <input type="number" id="rbDelay" min="0" step="0.5" value="2">
+          </div>
+          <div class="field">
+            <label>每页条数（默认 40）</label>
+            <input type="number" id="pageSize" min="1" max="100" value="40">
+          </div>
+          <div class="field">
+            <label>最大页数（0 = 不限）</label>
+            <input type="number" id="maxPages" min="0" value="0">
+          </div>
+          <div class="field">
+            <label>并发（0 = 自动，√任务数）</label>
+            <input type="number" id="workers" min="0" max="32" value="0">
+          </div>
+          <div class="field span2">
+            <label>备案类型</label>
+            <div class="pill-checks" id="svcTypes">
+              <label class="pill-check"><input type="checkbox" value="1" checked><span>网站</span></label>
+              <label class="pill-check"><input type="checkbox" value="6" checked><span>APP</span></label>
+              <label class="pill-check"><input type="checkbox" value="7" checked><span>小程序</span></label>
+              <label class="pill-check"><input type="checkbox" value="8" checked><span>快应用</span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- limit -->
+        <div class="set-panel" id="set-limit">
+          <div class="field">
+            <label>限速（次 / 窗口）</label>
+            <input type="number" id="rateMax" min="1" value="5">
+          </div>
+          <div class="field">
+            <label>窗口（毫秒）</label>
+            <input type="number" id="rateWindowMs" min="100" step="100" value="1000">
+          </div>
+          <div class="field">
+            <label>单次重试（errorretrynum1）</label>
+            <input type="number" id="singleRetries" min="0" max="20" value="3">
+          </div>
+          <div class="field">
+            <label>批次重试（errorretrynum2）</label>
+            <input type="number" id="batchRetries" min="0" max="100" value="10">
+          </div>
+          <div class="field span2">
+            <label>超时（秒）</label>
+            <input type="number" id="timeoutSec" min="1" max="120" value="10">
+          </div>
+        </div>
+
+        <!-- ocr -->
+        <div class="set-panel" id="set-ocr">
+          <div class="field span2">
+            <label>识别方式</label>
+            <div class="seg">
+              <label>
+                <input type="radio" name="ocrMode" value="builtin" checked onchange="onOcrMode()">
+                <span class="seg-item"><b>内置识别</b><small>无需服务 · Go 内置算法</small></span>
+              </label>
+              <label>
+                <input type="radio" name="ocrMode" value="http" onchange="onOcrMode()">
+                <span class="seg-item"><b>外部 OCR 服务</b><small>兼容自定义 OCR 接口</small></span>
+              </label>
+            </div>
+          </div>
+          <div class="field span2">
+            <label>OCR 服务地址</label>
+            <input type="text" id="ocrUrl" value="http://127.0.0.1:1234" placeholder="http://127.0.0.1:1234">
+          </div>
+          <div class="field">
+            <label>认证头（Header:Value）</label>
+            <input type="text" id="ocrAuth" placeholder="可选，冒号后不留空格">
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <label>&nbsp;</label>
+            <button class="btn small" onclick="checkOCR()">测试 OCR 连通性</button>
+          </div>
+        </div>
+
+        <!-- proxy -->
+        <div class="set-panel" id="set-proxy">
+          <div class="field span2">
+            <div class="row" style="justify-content:space-between;">
+              <label class="switch"><input type="checkbox" id="proxyEnable" onchange="updateProxyInputs()"> 启用 ICP 查询代理</label>
+              <label class="switch"><input type="checkbox" id="ocrProxy"> OCR 也走该代理</label>
+            </div>
+          </div>
+          <div class="field">
+            <label>代理类型</label>
+            <select id="proxyType">
+              <option value="http">http</option>
+              <option value="https">https</option>
+              <option value="socks5">socks5</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>端口</label>
+            <input type="text" id="proxyPort" placeholder="1080">
+          </div>
+          <div class="field span2">
+            <label>主机 Host</label>
+            <input type="text" id="proxyHost" placeholder="127.0.0.1">
+          </div>
+          <div class="field">
+            <label>账号（可选）</label>
+            <input type="text" id="proxyUser" placeholder="user">
+          </div>
+          <div class="field">
+            <label>密码（可选）</label>
+            <input type="password" id="proxyPass" placeholder="pass">
+          </div>
+          <div class="field span2">
+            <label>生效地址预览（type://user:pass@host:port）</label>
+            <div class="hint" style="border:none; padding:0; background:none;" id="proxyPreview">—</div>
+          </div>
+        </div>
+
+        <div class="card-body" style="padding-top:8px;">
+          <div class="row" style="justify-content:flex-end;">
+            <button class="btn small" onclick="saveSettings(true)">保存设置</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card tips-card">
+        <div class="card-head">
+          <span class="step" style="background:#f1f5f9;color:#64748b;">i</span>
+          <h2>使用提示</h2>
+        </div>
+        <div class="tips">
+          <div><b>1</b><span>填 RiskBird Cookie → 左侧输入企业简称 → 点击「① 名称补全」；双击结果行可改选候选全称</span></div>
+          <div><b>2</b><span>点击「② ICP 备案查询」，按勾选的备案类型自动分页查询，并对 APP / 小程序 / 快应用补全服务名称</span></div>
+          <div><b>3</b><span>默认限速 5 次/秒（每次查询消耗 3 个令牌，等效约 1.6 次/秒）；导出支持 CSV / JSON / Excel</span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ---------- Right column ---------- -->
+    <div class="right">
+      <!-- Toolbar -->
+      <section class="card toolbar-card">
+        <div class="toolbar">
+          <button class="btn primary" id="btnComplete" onclick="startCompletion()">① 名称补全</button>
+          <button class="btn primary" id="btnICP" onclick="startICP()">② ICP 备案查询</button>
+          <span class="sep"></span>
+          <button class="btn danger-outline" id="btnStop" onclick="stopJob()" disabled>■ 停止</button>
+          <button class="btn ghost" onclick="clearResults()">清空结果</button>
+          <button class="btn danger-outline" id="btnDelComp" onclick="deleteSelectedCompletion()" disabled title="删除在「① 名称补全」表中勾选的行">删除选中</button>
+          <span class="flex1"></span>
+          <span class="export-label">导出</span>
+          <button class="btn small" onclick="download('csv','icp')">ICP CSV</button>
+          <button class="btn small" onclick="download('csv','completion')">补全 CSV</button>
+          <button class="btn small" onclick="download('json','all')">JSON</button>
+          <button class="btn small" onclick="download('xlsx','all')">Excel</button>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <section class="card results-card">
+        <div class="results-tabs">
+          <div class="rtab active" id="tabBtn0" onclick="switchTab(0)">① 名称补全 <span class="badge" id="cntComp">0</span></div>
+          <div class="rtab" id="tabBtn1" onclick="switchTab(1)">② ICP 备案结果 <span class="badge" id="cntICP">0</span></div>
+          <div class="results-meta" id="icpErrHint"></div>
+        </div>
+
+        <div id="tab0" class="tab-pane active">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th style="width:4%"><input type="checkbox" id="compAll" title="全选 / 取消全选" onchange="toggleAllCompletion(this.checked)"></th>
+                <th style="width:4%">#</th>
+                <th style="width:14%">原名称</th>
+                <th style="width:31%">采用的全称</th>
+                <th style="width:7%">候选数</th>
+                <th style="width:22%">网站</th>
+                <th style="width:18%">状态</th>
+              </tr></thead>
+              <tbody id="compBody"></tbody>
+            </table>
+          </div>
+          <div class="hint">默认采用 RiskBird 返回的第一个候选；双击某一行可改选其他候选全称；勾选左侧复选框后点工具条「删除选中」可移除不需要的行（不会参与后续 ICP 查询与导出）。</div>
+        </div>
+
+        <div id="tab1" class="tab-pane">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th style="width:3%">#</th>
+                <th style="width:8%">原名称</th>
+                <th style="width:18%">企业全称</th>
+                <th style="width:6%">服务类型</th>
+                <th style="width:8%">服务名称</th>
+                <th style="width:11%">域名</th>
+                <th style="width:11%">备案号</th>
+                <th style="width:9%">主办单位性质</th>
+                <th style="width:7%">负责人</th>
+                <th style="width:12%">审核通过时间</th>
+                <th style="width:7%">dataId</th>
+              </tr></thead>
+              <tbody id="icpBody"></tbody>
+            </table>
+          </div>
+          <div class="hint" id="icpHint">查询结果将显示在这里；APP / 小程序 / 快应用记录会自动补全服务名称。</div>
+        </div>
+      </section>
+
+      <!-- Bottom: progress + logs -->
+      <section class="card bottom-card">
+        <div class="progress-row">
+          <div class="progress"><div id="progressBar"></div></div>
+          <div class="status" id="status">就绪</div>
+        </div>
+        <div class="logs" id="logs"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Candidate modal ===================== -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">选择企业全称</h3>
+      <button class="icon-btn" style="margin-left:auto" title="关闭" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="list">
+        <table>
+          <thead><tr><th style="width:42px">#</th><th>企业全称</th><th style="width:220px">网站</th></tr></thead>
+          <tbody id="modalBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="hint" style="border:none;background:none;padding:0;">双击或选中后点击“确定采用”</span>
+      <span class="flex1"></span>
+      <button class="btn ghost" onclick="closeModal()">取消</button>
+      <button class="btn primary" onclick="confirmChoose()">确定采用</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script>
+let ST = {running:false,kind:"",progress:{done:0,total:0,text:""},completion:[],icp:[],errors:[],logs:[]};
+let pollTimer = null;
+let modalIndex = -1, modalSelected = -1;
+let lastCompJSON = "", lastICPJSON = "", lastLogLen = -1;
+let compSelected = new Set();
+let sessionCompUsed = false;
+
+function $(id){ return document.getElementById(id); }
+function esc(v){
+  if(v === null || v === undefined) return '';
+  return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg, kind){
+  const box = $('toastBox');
+  const el = document.createElement('div');
+  el.className = 'toast-item' + (kind ? ' ' + kind : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 320); }, 2200);
+}
+
+function toggleCookie(){ const el = $('cookie'); el.type = el.type === 'password' ? 'text' : 'password'; }
+
+/* ---------------- settings sub-tabs ---------------- */
+function switchSetTab(name){
+  document.querySelectorAll('.set-tab').forEach(t => t.classList.toggle('active', t.dataset.set === name));
+  document.querySelectorAll('.set-panel').forEach(p => p.classList.toggle('active', p.id === 'set-' + name));
+}
+
+function onOcrMode(){
+  const mode = document.querySelector('input[name=ocrMode]:checked').value;
+  const dis = mode !== 'http';
+  $('ocrUrl').disabled = dis;
+  $('ocrAuth').disabled = dis;
+  $('ocrUrl').style.opacity = dis ? .55 : 1;
+  $('ocrAuth').style.opacity = dis ? .55 : 1;
+}
+
+function updateProxyInputs(){
+  const on = $('proxyEnable').checked;
+  ['proxyType','proxyHost','proxyPort','proxyUser','proxyPass','ocrProxy'].forEach(id => {
+    const el = $(id); el.disabled = !on;
+    if(id !== 'ocrProxy') el.style.opacity = on ? 1 : .55;
+  });
+  updateProxyPreview();
+}
+function updateProxyPreview(){
+  const en = $('proxyEnable').checked;
+  const host = $('proxyHost').value.trim(), port = $('proxyPort').value.trim();
+  if(!en){ $('proxyPreview').textContent = '未启用（直连）'; return; }
+  if(!host){ $('proxyPreview').textContent = '请填写代理主机'; return; }
+  const type = $('proxyType').value || 'http';
+  const user = $('proxyUser').value.trim(), pass = $('proxyPass').value;
+  let auth = '';
+  if(user){ auth = pass ? (user + ':' + pass + '@') : (user + '@'); }
+  $('proxyPreview').textContent = type + '://' + auth + host + (port ? ':' + port : '');
+}
+
+/* ---------------- file import ---------------- */
+$('cookieFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const txt = String(r.result || '');
+    let cookie = '';
+    try {
+      const j = JSON.parse(txt);
+      cookie = j.cookie || (j.token ? 'token=' + j.token + '; app-device=WEB;' : '');
+    } catch(e0) {
+      const m = txt.match(/cookie\s*:\s*['"]?([^\n'"]+)/i);
+      if (m) cookie = m[1].trim();
+    }
+    if(cookie){ $('cookie').value = cookie; toast('已读取 Cookie（' + cookie.length + ' 字节）', 'ok'); }
+    else toast('未在文件中找到 cookie 字段', 'err');
+  };
+  r.readAsText(f, 'utf-8'); e.target.value='';
+});
+$('namesFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => { $('names').value = String(r.result || ''); updateCount(); };
+  r.readAsText(f, 'utf-8'); e.target.value='';
+});
+$('names').addEventListener('input', updateCount);
+function readNames(){
+  const seen = new Set(); const out = [];
+  $('names').value.split(/\r?\n/).forEach(line => {
+    const s = line.trim(); if(!s || s.startsWith('#') || seen.has(s)) return;
+    seen.add(s); out.push(s);
+  });
+  return out;
+}
+function updateCount(){ $('nameCount').textContent = '共 ' + readNames().length + ' 个名称'; }
+function clearNames(){ $('names').value=''; updateCount(); }
+
+/* ---------------- settings ---------------- */
+function collectSettings(){
+  return {
+    riskbird_cookie: $('cookie').value.trim(),
+    riskbird_delay: parseFloat($('rbDelay').value || '2'),
+    ocr_mode: document.querySelector('input[name=ocrMode]:checked').value,
+    ocr_url: $('ocrUrl').value.trim(),
+    ocr_auth: $('ocrAuth').value.trim(),
+    service_types: Array.from(document.querySelectorAll('#svcTypes input:checked')).map(x => x.value),
+    page_size: parseInt($('pageSize').value || '40',10),
+    max_pages: parseInt($('maxPages').value || '0',10),
+    rate_max: parseInt($('rateMax').value || '5',10),
+    rate_window_ms: parseInt($('rateWindowMs').value || '1000',10),
+    workers: parseInt($('workers').value || '0',10),
+    single_retries: parseInt($('singleRetries').value || '3',10),
+    batch_retries: parseInt($('batchRetries').value || '10',10),
+    timeout_sec: parseInt($('timeoutSec').value || '10',10),
+    proxy: {
+      enable: $('proxyEnable').checked,
+      type: $('proxyType').value || 'http',
+      host: $('proxyHost').value.trim(),
+      port: $('proxyPort').value.trim(),
+      user: $('proxyUser').value.trim(),
+      pass: $('proxyPass').value
+    },
+    ocr_proxy: $('ocrProxy').checked
+  };
+}
+function applySettings(c){
+  $('cookie').value = c.riskbird_cookie || '';
+  $('rbDelay').value = c.riskbird_delay ?? 2;
+  const mode = c.ocr_mode === 'http' ? 'http' : 'builtin';
+  document.querySelectorAll('input[name=ocrMode]').forEach(r => r.checked = (r.value === mode));
+  $('ocrUrl').value = c.ocr_url || 'http://127.0.0.1:1234';
+  $('ocrAuth').value = c.ocr_auth || '';
+  $('pageSize').value = c.page_size || 40;
+  $('maxPages').value = c.max_pages ?? 0;
+  $('rateMax').value = c.rate_max || 5;
+  $('rateWindowMs').value = c.rate_window_ms || 1000;
+  $('workers').value = c.workers ?? 0;
+  $('singleRetries').value = c.single_retries || 3;
+  $('batchRetries').value = c.batch_retries ?? 10;
+  $('timeoutSec').value = c.timeout_sec || 10;
+  const px = c.proxy || {};
+  $('proxyEnable').checked = !!px.enable;
+  $('proxyType').value = px.type || 'http';
+  $('proxyHost').value = px.host || '';
+  $('proxyPort').value = px.port || '';
+  $('proxyUser').value = px.user || '';
+  $('proxyPass').value = px.pass || '';
+  $('ocrProxy').checked = !!c.ocr_proxy;
+  const set = new Set(c.service_types || ['1','6','7','8']);
+  document.querySelectorAll('#svcTypes input').forEach(cb => cb.checked = set.has(cb.value));
+  onOcrMode();
+  updateProxyInputs();
+}
+async function loadSettings(){
+  try { const r = await fetch('/api/config'); const c = await r.json(); applySettings(c); } catch(e){}
+}
+async function saveSettings(showMsg){
+  try {
+    const r = await fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(collectSettings())});
+    if(!r.ok) throw new Error((await r.json()).error || ('HTTP ' + r.status));
+    if(showMsg) toast('设置已保存', 'ok');
+    return true;
+  } catch(e){ if(showMsg) toast('保存失败: ' + e.message, 'err'); return false; }
+}
+async function checkOCR(){
+  const s = collectSettings();
+  try {
+    const r = await fetch('/api/ocr_check', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ocr_mode:s.ocr_mode, ocr_url:s.ocr_url, ocr_auth:s.ocr_auth, proxy:s.proxy, ocr_proxy:s.ocr_proxy})});
+    const j = await r.json();
+    if(r.ok) toast('OCR 正常 (' + j.mode + ')', 'ok'); else toast('OCR 异常: ' + (j.error||''), 'err');
+  } catch(e){ toast('OCR 检测失败: ' + e.message, 'err'); }
+}
+
+/* ---------------- actions ---------------- */
+async function startCompletion(){
+  const names = readNames();
+  if(!names.length){ toast('请先在左侧输入企业名称', 'err'); return; }
+  const s = collectSettings();
+  if(!s.riskbird_cookie){ toast('请先填写 RiskBird Cookie', 'err'); switchSetTab('basic'); $('cookie').focus(); return; }
+  await saveSettings(false);
+  try {
+    const r = await fetch('/api/completion', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({names, cookie:s.riskbird_cookie, delay:s.riskbird_delay})});
+    const j = await r.json();
+    if(!r.ok){ toast(j.error || ('HTTP ' + r.status), 'err'); return; }
+    sessionCompUsed = true;
+    compSelected.clear();
+    lastCompJSON = '';
+    updateCompSelectionUI();
+    switchTab(0);
+  } catch(e){ toast('提交失败: ' + e.message, 'err'); }
+}
+
+async function startICP(){
+  const s = collectSettings();
+  if(!s.service_types.length){ toast('请至少勾选一个备案类型', 'err'); switchSetTab('basic'); return; }
+  if(s.proxy.enable && !s.proxy.host){ toast('已启用查询代理，请填写代理主机 Host', 'err'); switchSetTab('proxy'); return; }
+  let finalTargets = [];
+  const useCompletion = !!ST.completion_ran || sessionCompUsed || (ST.completion && ST.completion.length);
+  if(useCompletion){
+    const targets = [];
+    const idx = {};
+    (ST.completion || []).forEach(row => {
+      const full = (row.chosen || '').trim(); if(!full) return;
+      if(!(full in idx)){ idx[full] = {input: row.input || full, full_name: full, inputs:[row.input || full]}; targets.push(idx[full]); }
+      else if(row.input && !idx[full].inputs.includes(row.input)) idx[full].inputs.push(row.input);
+    });
+    finalTargets = targets.map(t => ({input: t.inputs.join(' / '), full_name: t.full_name}));
+    if(!finalTargets.length){
+      toast('补全结果中没有可用的全称（可能已全部删除）；请重新名称补全，或点「清空结果」后直接查询左侧输入', 'err');
+      return;
+    }
+  } else {
+    const names = readNames();
+    if(!names.length){ toast('没有可查询的企业全称：请先完成名称补全，或在左侧直接输入企业全称', 'err'); return; }
+    finalTargets = names.map(n => ({input:n, full_name:n}));
+  }
+  await saveSettings(false);
+  const body = Object.assign({targets: finalTargets}, {
+    service_types: s.service_types, page_size: s.page_size, max_pages: s.max_pages,
+    rate_max: s.rate_max, rate_window_ms: s.rate_window_ms, workers: s.workers,
+    single_retries: s.single_retries, batch_retries: s.batch_retries,
+    ocr_mode: s.ocr_mode, ocr_url: s.ocr_url, ocr_auth: s.ocr_auth, timeout_sec: s.timeout_sec,
+    proxy: s.proxy, ocr_proxy: s.ocr_proxy
+  });
+  try {
+    const r = await fetch('/api/icp', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const j = await r.json();
+    if(!r.ok){ toast(j.error || ('HTTP ' + r.status), 'err'); return; }
+    switchTab(1);
+  } catch(e){ toast('提交失败: ' + e.message, 'err'); }
+}
+async function stopJob(){ try { await fetch('/api/stop', {method:'POST'}); } catch(e){} }
+async function clearResults(){
+  try {
+    const r = await fetch('/api/clear', {method:'POST'});
+    const j = await r.json();
+    if(!r.ok){ toast(j.error||'清空失败', 'err'); return; }
+    sessionCompUsed = false;
+    compSelected.clear();
+    lastCompJSON = ''; lastICPJSON = ''; lastLogLen = -1;
+    await poll();
+  } catch(e){}
+}
+
+/* ---------------- completion selection / delete ---------------- */
+function updateCompSelectionUI(){
+  const n = ST.completion ? ST.completion.length : 0;
+  Array.from(compSelected).forEach(i => { if(i < 0 || i >= n) compSelected.delete(i); });
+  const count = compSelected.size;
+  const btn = $('btnDelComp');
+  if(btn){
+    btn.disabled = !!ST.running || count === 0;
+    btn.textContent = count ? ('删除选中 (' + count + ')') : '删除选中';
+  }
+  const all = $('compAll');
+  if(all){
+    all.disabled = !!ST.running || n === 0;
+    all.checked = n > 0 && count === n;
+    all.indeterminate = count > 0 && count < n;
+  }
+  if(ST.completion){
+    ST.completion.forEach((_, i) => {
+      const tr = document.getElementById('comp-row-' + i);
+      if(tr){
+        const sel = compSelected.has(i);
+        tr.classList.toggle('selected', sel);
+        const cb = tr.querySelector('.comp-check');
+        if(cb) cb.checked = sel;
+      }
+    });
+  }
+}
+function toggleCompRow(i, checked){
+  if(checked) compSelected.add(i); else compSelected.delete(i);
+  updateCompSelectionUI();
+}
+function toggleAllCompletion(checked){
+  compSelected.clear();
+  if(checked && ST.completion){ ST.completion.forEach((_, i) => compSelected.add(i)); }
+  updateCompSelectionUI();
+}
+async function deleteSelectedCompletion(){
+  if(compSelected.size === 0 || ST.running) return;
+  const indices = Array.from(compSelected).sort((a, b) => a - b);
+  if(!confirm('确定删除选中的 ' + indices.length + ' 条补全结果吗？\n删除后这些记录不会进入 ICP 备案查询，也不会被导出。')) return;
+  try {
+    const r = await fetch('/api/completion/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({indices})});
+    const j = await r.json();
+    if(!r.ok){ toast(j.error || '删除失败', 'err'); return; }
+    compSelected.clear();
+    lastCompJSON = '';
+    toast('已删除 ' + j.deleted + ' 条补全结果', 'ok');
+    await poll();
+  } catch(e){ toast('删除失败: ' + e.message, 'err'); }
+}
+
+/* ---------------- state polling / rendering ---------------- */
+async function poll(){
+  try { const r = await fetch('/api/state'); if(r.ok){ const st = await r.json(); render(st); } } catch(e){}
+}
+function render(st){
+  ST = st;
+  const running = !!st.running;
+  $('btnComplete').disabled = running;
+  $('btnICP').disabled = running;
+  $('btnStop').disabled = !running;
+  const chip = $('runChip');
+  if(chip){
+    chip.textContent = running ? '● 运行中' : '● 就绪';
+    chip.className = 'chip' + (running ? ' green' : '');
+  }
+  const p = st.progress || {};
+  const total = Math.max(1, p.total || 0), done = p.done || 0;
+  $('progressBar').style.width = Math.min(100, Math.round(done / total * 100)) + '%';
+  $('status').textContent = p.text || (running ? '处理中...' : '就绪');
+
+  const comp = st.completion || [];
+  const compJSON = JSON.stringify(comp);
+  if(compJSON !== lastCompJSON){
+    lastCompJSON = compJSON;
+    $('cntComp').textContent = comp.length;
+    let html = '';
+    if(!comp.length){
+      html = '<tr class="empty-row"><td colspan="7"><span class="empty-ico">☁</span>还没有名称补全结果<br>在左侧输入企业简称，然后点击「① 名称补全」</td></tr>';
+    } else {
+      comp.forEach((row, i) => {
+        let status = row.error
+          ? '<span class="pill err" title="' + esc(row.error) + '">' + esc(row.error) + '</span>'
+          : (row.chosen ? '<span class="pill ok">已补全</span>' : '<span class="pill">无结果</span>');
+        const checked = compSelected.has(i);
+        html += '<tr class="clickable' + (checked ? ' selected' : '') + '" id="comp-row-' + i + '" ondblclick="openModal(' + i + ')" title="双击改选候选全称">' +
+          '<td class="sel-cell"><input type="checkbox" class="comp-check" ' + (checked ? 'checked ' : '') + 'onclick="event.stopPropagation()" ondblclick="event.stopPropagation()" onchange="toggleCompRow(' + i + ', this.checked)"></td>' +
+          '<td class="cell-muted">' + (i+1) + '</td>' +
+          '<td title="' + esc(row.input) + '">' + esc(row.input) + '</td>' +
+          '<td class="cell-strong" title="' + esc(row.chosen) + '">' + esc(row.chosen) + '</td>' +
+          '<td>' + (row.candidates ? row.candidates.length : 0) + '</td>' +
+          '<td class="cell-muted" title="' + esc(row.website) + '">' + esc(row.website) + '</td>' +
+          '<td>' + status + '</td></tr>';
+      });
+    }
+    $('compBody').innerHTML = html;
+  }
+
+  const icpRows = st.icp || [];
+  const errs = st.errors || [];
+  const icpJSON = JSON.stringify(icpRows) + '|' + errs.length;
+  if(icpJSON !== lastICPJSON){
+    lastICPJSON = icpJSON;
+    $('cntICP').textContent = icpRows.length;
+    let html = '';
+    if(!icpRows.length){
+      html = '<tr class="empty-row"><td colspan="11"><span class="empty-ico">☁</span>还没有 ICP 备案结果<br>完成名称补全后点击「② ICP 备案查询」，或直接在左侧填入企业全称查询</td></tr>';
+    } else {
+      icpRows.forEach((r, i) => {
+        html += '<tr>' +
+          '<td class="cell-muted">' + (i+1) + '</td>' +
+          '<td title="' + esc(r.input) + '">' + esc(r.input) + '</td>' +
+          '<td class="cell-strong" title="' + esc(r.full_name) + '">' + esc(r.full_name) + '</td>' +
+          '<td><span class="pill">' + esc(r.service_type_label) + '</span></td>' +
+          '<td title="' + esc(r.service_name) + '">' + esc(r.service_name) + '</td>' +
+          '<td class="cell-mono" title="' + esc(r.domain) + '">' + esc(r.domain) + '</td>' +
+          '<td class="cell-mono" title="' + esc(r.service_licence) + '">' + esc(r.service_licence) + '</td>' +
+          '<td class="cell-muted">' + esc(r.nature_name) + '</td>' +
+          '<td class="cell-muted">' + esc(r.leader_name) + '</td>' +
+          '<td class="cell-muted" title="' + esc(r.update_record_time) + '">' + esc(r.update_record_time) + '</td>' +
+          '<td class="cell-mono cell-muted">' + esc(r.data_id) + '</td></tr>';
+      });
+    }
+    $('icpBody').innerHTML = html;
+    $('icpErrHint').innerHTML = errs.length ? '<span class="pill err">错误 ' + errs.length + ' 条（详见日志）</span>' : '';
+    $('icpHint').textContent = errs.length
+      ? '有 ' + errs.length + ' 个任务失败（详见底部日志），成功记录 ' + icpRows.length + ' 条。'
+      : '查询结果将显示在这里；APP / 小程序 / 快应用记录会自动补全服务名称。';
+  }
+
+  const logs = st.logs || [];
+  if(logs.length !== lastLogLen){
+    lastLogLen = logs.length;
+    const box = $('logs');
+    box.textContent = logs.join('\n');
+    box.scrollTop = box.scrollHeight;
+  }
+  updateCompSelectionUI();
+}
+
+/* ---------------- tabs ---------------- */
+function switchTab(i){
+  $('tab0').classList.toggle('active', i === 0);
+  $('tab1').classList.toggle('active', i === 1);
+  $('tabBtn0').classList.toggle('active', i === 0);
+  $('tabBtn1').classList.toggle('active', i === 1);
+}
+
+/* ---------------- candidate modal ---------------- */
+function openModal(i){
+  const row = ST.completion[i];
+  if(!row) return;
+  const cands = row.candidates || [];
+  if(!cands.length){ toast('该名称没有候选全称（可检查原名称或查看状态）', 'err'); return; }
+  modalIndex = i; modalSelected = -1;
+  $('modalTitle').textContent = '选择企业全称 — 原名称：' + (row.input || '');
+  let html = '';
+  cands.forEach((c, k) => {
+    html += '<tr class="clickable" onclick="selectModal(' + k + ')" ondblclick="selectModal(' + k + ');confirmChoose()">' +
+      '<td class="cell-muted">' + (k+1) + '</td><td>' + esc(c.name) + '</td><td class="cell-muted">' + esc(c.website||'') + '</td></tr>';
+  });
+  $('modalBody').innerHTML = html;
+  cands.forEach((c, k) => { if(c.name === row.chosen) selectModal(k); });
+  $('modalMask').classList.add('show');
+}
+function selectModal(k){
+  modalSelected = k;
+  document.querySelectorAll('#modalBody tr').forEach((tr, i) => tr.classList.toggle('sel', i === k));
+}
+function closeModal(){ $('modalMask').classList.remove('show'); modalIndex = -1; }
+async function confirmChoose(){
+  if(modalIndex < 0 || modalSelected < 0) return;
+  const row = ST.completion[modalIndex];
+  const cand = (row.candidates || [])[modalSelected];
+  if(!cand) return;
+  try {
+    const r = await fetch('/api/completion/select', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({index: modalIndex, chosen: cand.name, website: cand.website || ''})});
+    const j = await r.json();
+    if(!r.ok){ toast(j.error || '保存失败', 'err'); return; }
+    closeModal(); poll();
+  } catch(e){ toast('保存失败: ' + e.message, 'err'); }
+}
+$('modalMask').addEventListener('click', e => { if(e.target === $('modalMask')) closeModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && $('modalMask').classList.contains('show')) closeModal(); });
+
+/* ---------------- export ---------------- */
+async function download(format, which){
+  const url = '/api/export?format=' + format + '&which=' + which;
+  try {
+    const r = await fetch(url);
+    if(!r.ok){
+      let msg = 'HTTP ' + r.status;
+      try { msg = (await r.json()).error || msg; } catch(e){}
+      toast(msg, 'err'); return;
+    }
+    const blob = await r.blob();
+    const cd = r.headers.get('Content-Disposition') || '';
+    let name = 'icp_export.' + format;
+    const m = cd.match(/filename="?([^";]+)"?/);
+    if(m) name = m[1];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('已导出 ' + name, 'ok');
+  } catch(e){ toast('导出失败: ' + e.message, 'err'); }
+}
+
+/* ---------------- init ---------------- */
+['proxyHost','proxyPort','proxyUser','proxyPass','proxyType'].forEach(id => {
+  const el = $(id); if(el){ el.addEventListener('input', updateProxyPreview); el.addEventListener('change', updateProxyPreview); }
+});
+$('proxyEnable').addEventListener('change', updateProxyInputs);
+loadSettings().then(() => { onOcrMode(); updateProxyInputs(); updateCount(); });
+pollTimer = setInterval(poll, 400);
+poll();
+</script>
+</body>
+</html>

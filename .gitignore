@@ -1,0 +1,14 @@
+# 运行时生成的本地配置（包含 RiskBird Cookie 与代理密码，勿提交）
+icp_go_config.json
+icp_go_config.json~
+
+# 编译产物
+*.exe
+*.exe~
+icp-tool-*
+
+# 日志 / 临时文件 / 系统文件
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
