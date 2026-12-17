@@ -3,6 +3,7 @@
 > 企业名称补全 + 工信部 ICP 备案查询的独立 Windows 桌面工具。  
 > 单文件 exe、零运行时依赖（不需要 Python / OpenCV / 浏览器 / 命令行），
 > 覆盖 ICP 批量查询、企业名称补全、内置滑块 OCR、查询/OCR 代理与结果导出。
+<img width="1752" height="1188" alt="image" src="https://github.com/user-attachments/assets/229b0828-bb70-479d-8f24-a1850c20c0c0" />
 
 ---
 
