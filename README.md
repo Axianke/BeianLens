@@ -111,7 +111,6 @@
 }
 ```
 
-> ⚠️ 该文件包含 **RiskBird Cookie** 与 **代理密码明文**，仅供本机使用，已加入 `.gitignore`，不要提交或外传。
 
 RiskBird 配置文件（界面“读取”按钮）支持：
 - JSON：`{"cookie": "..."}` 或 `{"token": "..."}`（token 自动拼成 `token=...; app-device=WEB;`）
